@@ -7,14 +7,14 @@ struct MeshGridTests {
         #expect(document.points.count == 12)
         #expect(document.points.first?.position == SIMD2<Float>(0, 0))
         #expect(document.points.last?.position == SIMD2<Float>(1, 1))
-        #expect(isClose(document.points[document.index(column: 1, row: 1)].position, SIMD2(1.0 / 3.0, 0.5)))
+        #expect(isClose(document.points[document.index(column: 1, row: 1)].position, SIMD2<Float>(1.0 / 3.0, 0.5)))
     }
 
     @Test func cornersArePinned() {
         var document = Fixtures.document()
         for corner in [0, 2, 6, 8] {
             let before = document.points[corner].position
-            document.movePoint(at: corner, to: SIMD2(0.4, 0.6))
+            document.movePoint(at: corner, to: SIMD2<Float>(0.4, 0.6))
             #expect(document.points[corner].position == before)
             #expect(document.isCorner(corner))
         }
@@ -23,24 +23,24 @@ struct MeshGridTests {
     @Test func edgePointsSlideAlongTheirEdge() {
         var document = Fixtures.document()
 
-        document.movePoint(at: 1, to: SIMD2(0.3, 0.4)) // top edge
-        #expect(isClose(document.points[1].position, SIMD2(0.3, 0)))
+        document.movePoint(at: 1, to: SIMD2<Float>(0.3, 0.4)) // top edge
+        #expect(isClose(document.points[1].position, SIMD2<Float>(0.3, 0)))
 
-        document.movePoint(at: 3, to: SIMD2(0.7, 0.8)) // left edge
-        #expect(isClose(document.points[3].position, SIMD2(0, 0.8)))
+        document.movePoint(at: 3, to: SIMD2<Float>(0.7, 0.8)) // left edge
+        #expect(isClose(document.points[3].position, SIMD2<Float>(0, 0.8)))
     }
 
     @Test func interiorPointsStayBetweenTheirNeighbours() {
         var document = Fixtures.document()
-        document.movePoint(at: 4, to: SIMD2(5, -5))
+        document.movePoint(at: 4, to: SIMD2<Float>(5, -5))
         let gap = MeshDocument.minimumGap
-        #expect(isClose(document.points[4].position, SIMD2(1 - gap, gap)))
+        #expect(isClose(document.points[4].position, SIMD2<Float>(1 - gap, gap)))
     }
 
     @Test(arguments: zip([2, 3, 4, 4, 2], [2, 4, 4, 2, 3]))
     func resizingKeepsTheFrame(columns: Int, rows: Int) {
         var original = Fixtures.document()
-        original.movePoint(at: 4, to: SIMD2(0.7, 0.3))
+        original.movePoint(at: 4, to: SIMD2<Float>(0.7, 0.3))
         let resized = original.resized(columns: columns, rows: rows)
 
         #expect(resized.columns == columns)
@@ -91,7 +91,7 @@ struct MeshGridTests {
 
     @Test func straighteningPutsPointsBackOnTheGrid() {
         var document = Fixtures.document()
-        document.movePoint(at: 4, to: SIMD2(0.8, 0.2))
+        document.movePoint(at: 4, to: SIMD2<Float>(0.8, 0.2))
         #expect(document.resettingPositions().positions == Fixtures.document().positions)
     }
 

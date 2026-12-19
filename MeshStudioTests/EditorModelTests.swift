@@ -8,9 +8,9 @@ struct EditorModelTests {
         let model = EditorModel(document: original)
 
         model.select(4)
-        model.movePoint(at: 4, to: SIMD2(0.55, 0.5))
-        model.movePoint(at: 4, to: SIMD2(0.6, 0.45))
-        model.movePoint(at: 4, to: SIMD2(0.65, 0.4))
+        model.movePoint(at: 4, to: SIMD2<Float>(0.55, 0.5))
+        model.movePoint(at: 4, to: SIMD2<Float>(0.6, 0.45))
+        model.movePoint(at: 4, to: SIMD2<Float>(0.65, 0.4))
         model.endContinuousChange()
 
         #expect(model.undoStack.count == 1)
@@ -35,7 +35,7 @@ struct EditorModelTests {
 
     @Test func movesThatChangeNothingLeaveNoHistory() {
         let model = EditorModel(document: Fixtures.document())
-        model.movePoint(at: 0, to: SIMD2(0.5, 0.5)) // a pinned corner
+        model.movePoint(at: 0, to: SIMD2<Float>(0.5, 0.5)) // a pinned corner
         #expect(!model.canUndo)
     }
 
