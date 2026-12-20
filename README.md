@@ -5,43 +5,40 @@
 <h1 align="center">Mesh Studio</h1>
 
 <p align="center">
-  Design animated mesh gradients by dragging points on a grid, see them behind real screens,<br/>
-  and copy ready-to-use SwiftUI code.
+  Design animated mesh gradients by dragging points on a grid, preview them behind real screens,<br/>
+  and export production-ready SwiftUI code.
 </p>
 
 <p align="center">
+  <a href="https://github.com/ShubhamShrivastava26/mesh-studio/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/ShubhamShrivastava26/mesh-studio/actions/workflows/ci.yml/badge.svg" /></a>
   <img alt="iOS 18+" src="https://img.shields.io/badge/iOS-18%2B-black" />
   <img alt="Swift 6" src="https://img.shields.io/badge/Swift-6-F05138" />
   <img alt="SwiftUI" src="https://img.shields.io/badge/UI-SwiftUI-0A84FF" />
-  <img alt="No dependencies" src="https://img.shields.io/badge/dependencies-none-34C759" />
+  <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-lightgrey" />
 </p>
 
----
+## Overview
 
-<!-- Screen recording and screenshots go here once captured on device. -->
+Mesh Studio is a native iOS design tool for developers and designers who build with SwiftUI.
+`MeshGradient` arrived in iOS 18, but tuning one means editing arrays of points and colours and
+rebuilding. Mesh Studio replaces that loop with direct manipulation: shape the gradient with
+your fingers, check it in context, and take the code with you.
 
-## What it does
+The app is fully offline. There are no accounts, no network calls and no third-party packages.
 
-Mesh Studio is a small design tool for people who build iOS apps. `MeshGradient` arrived in iOS 18, but tuning one means editing arrays of numbers and rebuilding. Here you shape it with your fingers instead, then take the code with you.
+## Features
 
 | Screen | What you can do |
 | --- | --- |
-| **Gallery** | Your saved meshes drift slowly as live tiles. Six starters to remix. Rename, duplicate or delete with a long press. |
-| **Editor** | Drag any point to bend the gradient. Tap a point to recolour it, paste a list of hex codes to colour the whole grid, shuffle colours, change the grid from 2×2 up to 4×4, undo and redo. |
-| **Animate** | A sheet over the editor: turn drift on, then set how far and how fast points wander. |
-| **Preview** | The mesh behind a lock screen, an onboarding page and everyday controls, in light and dark mode. |
-| **Export** | Copy a self-contained SwiftUI view (with or without animation), save a wallpaper sized for your iPhone, or copy the hex codes. |
+| **Gallery** | Saved meshes drift slowly as live tiles. Six starters to remix. Rename, duplicate or delete with a long press. |
+| **Editor** | Drag any point to bend the gradient. Tap a point to recolour it, paste a list of hex codes to colour the whole grid, shuffle colours, resize the grid from 2×2 to 4×4, and undo or redo any change. |
+| **Animate** | Turn on drift and set how far and how fast points wander. |
+| **Preview** | See the mesh behind a lock screen, an onboarding page and everyday controls, in light and dark mode. |
+| **Export** | Copy a self-contained SwiftUI view (animated or static), save a wallpaper sized for the device, or copy the hex codes. |
 
-Everything is saved on the device as you go. There are no accounts, no network calls and no third-party packages.
+Every change is saved on the device as you go.
 
-## Built with
-
-- **SwiftUI** with `MeshGradient`, `TimelineView`, `ImageRenderer`, `ShareLink` and zoom navigation transitions
-- **Observation** (`@Observable`) for state, with Swift 6 strict concurrency
-- **Swift Testing** for unit tests
-- **Codable** JSON in Application Support for storage
-
-## How it's put together
+## Architecture
 
 ```
 MeshStudio/
@@ -53,40 +50,83 @@ MeshStudio/
 MeshStudioTests/    Swift Testing suites for the model, editor, store and code generator
 ```
 
-- `MeshDocument` is a plain `Codable` struct with no SwiftUI in it, so all the geometry is unit tested without a simulator.
-- `EditorModel` owns one document plus undo and redo stacks. A whole drag or slider movement becomes a single undo step.
-- `MeshStore` keeps the gallery in memory and writes it to disk shortly after the last change, so dragging a point doesn't write a file on every frame.
-- Views read models directly through Observation; there's no view model per row and no global singletons.
+- **Pure model layer.** `MeshDocument` is a plain `Codable` struct with no SwiftUI dependency, so all geometry and animation maths is unit tested without a simulator.
+- **Undo as a first-class concept.** `EditorModel` owns one document plus undo and redo stacks. A whole drag or slider gesture is recorded as a single undo step.
+- **Debounced persistence.** `MeshStore` keeps the gallery in memory and writes to disk shortly after the last change, so dragging a point never writes a file per frame.
+- **Observation over view models.** Views read `@Observable` models directly. There is no view model per row and no global singletons.
+- **Strict concurrency.** The project builds under Swift 6 strict concurrency checking.
 
-## The interesting parts
+## Engineering notes
 
-**Keeping edge points on their edges.** If an edge point drifts inwards, the gradient pulls away from the frame and you see a gap. Each point has a *freedom* mask: corners are pinned on both axes, side points can only move up and down, and top and bottom points only left and right. Interior points are also kept between their neighbours in the same row and column, so a drag can't fold the mesh over itself. See [`MeshGrid.swift`](MeshStudio/Model/MeshGrid.swift).
+**Keeping edge points on their edges.** If an edge point drifts inwards, the gradient pulls away
+from the frame and leaves a gap. Each point carries a *freedom* mask: corners are pinned on both
+axes, side points move only vertically, and top and bottom points only horizontally. Interior
+points are clamped between their neighbours in the same row and column, so a drag can never
+fold the mesh over itself. See [`MeshGrid.swift`](MeshStudio/Model/MeshGrid.swift).
 
-**Resizing without losing the look.** Going from 3×3 to 4×4 doesn't reset your work. Each new point samples the old mesh's positions and colours with a bilinear blend, so bends and colour placement carry over, and the blend keeps edge points exactly on their edges.
+**Resizing without losing the design.** Going from 3×3 to 4×4 does not reset the work. Each new
+point samples the old mesh's positions and colours with a bilinear blend, so bends and colour
+placement carry over while edge points stay exactly on their edges.
 
-**Smooth animation that matches the export.** Every point traces its own loop from two sine waves per axis, phased by the golden angle so neighbours never move together. Drift is scaled to the grid spacing, so points never reach each other. The code generator writes out exactly the same maths, so the exported view moves like the preview, and it pauses when Reduce Motion is on. See [`MeshAnimator.swift`](MeshStudio/Model/MeshAnimator.swift).
+**Animation that matches the export.** Every point traces its own loop from two sine waves per
+axis, phased by the golden angle so neighbours never move in step. Drift is scaled to the grid
+spacing, so points never collide. The code generator emits the same maths, so the exported view
+moves exactly like the preview, and it pauses when Reduce Motion is on. See
+[`MeshAnimator.swift`](MeshStudio/Model/MeshAnimator.swift).
 
-**Generating code people would actually keep.** Exported code is a named view (a mesh called "grape soda" becomes `GrapeSodaMesh`), points are laid out one grid row per line, and every colour has its hex code as a comment.
+**Generated code worth keeping.** Exported code is a named view (a mesh called "grape soda"
+becomes `GrapeSodaMesh`), points are laid out one grid row per line, and every colour carries its
+hex code as a comment.
+
+## Tech stack
+
+- **SwiftUI**: `MeshGradient`, `TimelineView`, `ImageRenderer`, `ShareLink`, zoom navigation transitions
+- **Observation** (`@Observable`) with Swift 6 strict concurrency
+- **Swift Testing** for unit tests
+- **Codable** JSON in Application Support for storage
+- **GitHub Actions** builds the app and runs the tests on every pull request
 
 ## Getting started
 
 Requirements: Xcode 16 or later and an iOS 18 simulator or device.
 
-1. Clone the repo and open `MeshStudio.xcodeproj`.
+1. Clone the repository and open `MeshStudio.xcodeproj`.
 2. To run on a device, choose your team under **Signing & Capabilities** and change the bundle identifier from `com.example.MeshStudio`.
-3. Run the **MeshStudio** scheme. Press **⌘U** to run the tests.
+3. Run the **MeshStudio** scheme.
+
+## Testing
+
+Press **⌘U** in Xcode, or from the command line:
+
+```sh
+xcodebuild test -project MeshStudio.xcodeproj -scheme MeshStudio \
+  -destination 'platform=iOS Simulator,name=iPhone 16'
+```
+
+The suites cover grid geometry and edge constraints, grid resizing, the animator, hex palette
+parsing, the editor's undo and redo behaviour, persistence, and the generated SwiftUI code.
 
 ## Accessibility
 
-Every point handle is a VoiceOver element with its row, column and colour, plus a hint about whether it can move. Text uses Dynamic Type styles, controls have labels, and all animation stops when Reduce Motion is on.
+Every point handle is a VoiceOver element that announces its row, column and colour, with a hint
+about whether it can move. Text uses Dynamic Type styles, controls are labelled, and all
+animation stops when Reduce Motion is on.
 
 ## Roadmap
 
-- Screen recording and screenshots in this README
-- Import a palette from a photo (a bridge to Palette Lab, the Flutter app in this set)
+- Screenshots and a short screen recording in this README
+- Import a palette from a photo, bridging to [Palette Lab](https://github.com/ShubhamShrivastava26/palette-lab)
 - Per-point animation locks, and smooth colour transitions between two meshes
-- An app icon exported straight from a mesh
+- Export an app icon directly from a mesh
 
----
+## Related projects
 
-Designed and built by Kumar Shubham.
+Mesh Studio is one of three design tools, one per platform:
+
+- **Mesh Studio** (iOS, SwiftUI): mesh gradients
+- [**Palette Lab**](https://github.com/ShubhamShrivastava26/palette-lab) (Flutter): colour palettes and contrast checking
+- [**Motion Lab**](https://github.com/ShubhamShrivastava26/motion-lab) (Android, Jetpack Compose): spring and tween animation tuning
+
+## License
+
+Released under the MIT License. See [LICENSE](LICENSE). Copyright (c) 2026 Kumar Shubham.
